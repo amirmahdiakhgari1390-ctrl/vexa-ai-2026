@@ -11,11 +11,11 @@ import java.util.zip.ZipOutputStream
 object VexaOfficeExporter {
 
     private fun escapeXml(s: String): String = s
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&apos;")
+        .replace("&", "&")
+        .replace("<", "<")
+        .replace(">", ">")
+        .replace("\"", """)
+        .replace("'", "'")
 
     private fun writeZipEntries(outFile: File, entries: Map<String, String>) {
         FileOutputStream(outFile).use { fos ->
@@ -148,7 +148,13 @@ object VexaOfficeExporter {
                 val isHeading = line.trim().startsWith("#")
                 val size = if (isHeading) "30" else "24"
                 val bold = if (isHeading) "<w:b/>" else ""
-                append("<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/>$bold<w:sz w:val=\"$size\"/><w:szCs w:val=\"$size\"/></w:rPr><w:t xml:space=\"preserve\">${escapeXml(clean)}</w:t></w:r></w:p>")
+                append("<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/>$bold<w:sz w:val=\"")
+                append(size)
+                append("\"/><w:szCs w:val=\"")
+                append(size)
+                append("\"/></w:rPr><w:t xml:space=\"preserve\">")
+                append(escapeXml(clean))
+                append("</w:t></w:r></w:p>")
             }
         }
 
