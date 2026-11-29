@@ -40,18 +40,27 @@ object VexaOfficeExporter {
         context.startActivity(Intent.createChooser(intent, "اشتراک‌گذاری فایل"))
     }
 
-    fun createPptx(context: Context, title: String, rawMarkdown: String, fileName: String = "Vexa_Presentation.pptx"): File {
+    fun createPptx(
+        context: Context,
+        title: String,
+        rawMarkdown: String,
+        fileName: String = "Vexa_Presentation.pptx"
+    ): File {
         val outDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val outFile = File(outDir, fileName)
 
-        val blocks = rawMarkdown.split(Regex("(?=###\\s*اسلاید|(?=###\\s*Slide))", RegexOption.IGNORE_CASE))
+        val blocks = rawMarkdown
+            .split(Regex("(?=###\\s*اسلاید|(?=###\\s*Slide))", RegexOption.IGNORE_CASE))
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .ifEmpty { listOf(rawMarkdown) }
 
         val slides = blocks.take(12).mapIndexed { idx, block ->
             val lines = block.lines().map { it.trim() }.filter { it.isNotBlank() }
-            val heading = lines.firstOrNull()?.replace(Regex("^#+\\s*"), "")?.ifBlank { "اسلاید ${idx + 1}" } ?: "اسلاید ${idx + 1}"
+            val heading = lines.firstOrNull()
+                ?.replace(Regex("^#+\\s*"), "")
+                ?.ifBlank { "اسلاید ${idx + 1}" }
+                ?: "اسلاید ${idx + 1}"
             val bullets = lines.drop(1)
                 .map { it.replace(Regex("^[-*•]+\\s*"), "").replace("**", "").trim() }
                 .filter { it.isNotBlank() }
@@ -138,7 +147,12 @@ object VexaOfficeExporter {
         return outFile
     }
 
-    fun createDocx(context: Context, title: String, content: String, fileName: String = "Vexa_Document.docx"): File {
+    fun createDocx(
+        context: Context,
+        title: String,
+        content: String,
+        fileName: String = "Vexa_Document.docx"
+    ): File {
         val outDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val outFile = File(outDir, fileName)
 
@@ -179,7 +193,12 @@ object VexaOfficeExporter {
         return outFile
     }
 
-    fun createXlsx(context: Context, title: String, content: String, fileName: String = "Vexa_Sheet.xlsx"): File {
+    fun createXlsx(
+        context: Context,
+        title: String,
+        content: String,
+        fileName: String = "Vexa_Sheet.xlsx"
+    ): File {
         val outDir = File(context.cacheDir, "exports").apply { mkdirs() }
         val outFile = File(outDir, fileName)
 
