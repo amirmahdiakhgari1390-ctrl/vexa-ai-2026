@@ -10,6 +10,22 @@ import java.util.zip.ZipOutputStream
 
 object VexaOfficeExporter {
 
+    private val lt = "\u003c"
+    private val gt = "\u003e"
+    private val q = "\""
+
+    private fun xmlTag(name: String, attrs: String = "", body: String = "", selfClosing: Boolean = false): String {
+        val a = if (attrs.isEmpty()) "" else " $attrs"
+        return if (selfClosing) {
+            "$lt$name$a/$gt"
+        } else {
+            "$lt$name$a$gt$body$lt/$name$gt"
+        }
+    }
+
+    private fun xmlHeader(): String =
+        "$lt?xml version=${q}1.0${q} encoding=${q}UTF-8${q} standalone=${q}yes${q}?$gt"
+
     private fun escapeXml(input: String): String {
         val sb = StringBuilder(input.length)
         for (ch in input) {
@@ -60,84 +76,79 @@ object VexaOfficeExporter {
         val safeTitle = escapeXml(title.ifBlank { "ارائه Vexa AI" })
         val safeBody = escapeXml(rawMarkdown.take(3500))
 
-        val contentTypes = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-              <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-              <Default Extension="xml" ContentType="application/xml"/>
-              <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>
-              <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>
-              <Override PartName="/ppt/slides/slide1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>
-            </Types>
-        """.trimIndent()
+        val ctBody =
+            xmlTag("Default", "Extension=${q}rels${q} ContentType=${q}application/vnd.openxmlformats-package.relationships+xml${q}", selfClosing = true) +
+            xmlTag("Default", "Extension=${q}xml${q} ContentType=${q}application/xml${q}", selfClosing = true) +
+            xmlTag("Override", "PartName=${q}/ppt/presentation.xml${q} ContentType=${q}application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml${q}", selfClosing = true) +
+            xmlTag("Override", "PartName=${q}/ppt/slideLayouts/slideLayout1.xml${q} ContentType=${q}application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml${q}", selfClosing = true) +
+            xmlTag("Override", "PartName=${q}/ppt/slides/slide1.xml${q} ContentType=${q}application/vnd.openxmlformats-officedocument.presentationml.slide+xml${q}", selfClosing = true)
 
-        val rootRels = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>
-            </Relationships>
-        """.trimIndent()
+        val relBody = xmlTag(
+            "Relationship",
+            "Id=${q}rId1${q} Type=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument${q} Target=${q}ppt/presentation.xml${q}",
+            selfClosing = true
+        )
 
-        val slideLayout = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank">
-              <p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld>
-            </p:sldLayout>
-        """.trimIndent()
+        val slideLayoutBody = xmlTag(
+            "p:cSld",
+            "name=${q}Blank${q}",
+            xmlTag("p:spTree", "", xmlTag("p:nvGrpSpPr", "", xmlTag("p:cNvPr", "id=${q}1${q} name=${q}${q}", selfClosing = true)) + xmlTag("p:grpSpPr", "", "", selfClosing = true))
+        )
 
-        val presentationXml = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-              <p:sldIdLst><p:sldId id="256" r:id="rId1"/></p:sldIdLst>
-              <p:sldSz cx="12192000" cy="6858000" type="screen16x9"/>
-            </p:presentation>
-        """.trimIndent()
+        val presBody =
+            xmlTag("p:sldIdLst", "", xmlTag("p:sldId", "id=${q}256${q} r:id=${q}rId1${q}", selfClosing = true)) +
+            xmlTag("p:sldSz", "cx=${q}12192000${q} cy=${q}6858000${q} type=${q}screen16x9${q}", selfClosing = true)
 
-        val presentationRels = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide1.xml"/>
-            </Relationships>
-        """.trimIndent()
+        val presRelsBody = xmlTag(
+            "Relationship",
+            "Id=${q}rId1${q} Type=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide${q} Target=${q}slides/slide1.xml${q}",
+            selfClosing = true
+        )
 
-        val slide1Xml = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-              <p:cSld>
-                <p:spTree>
-                  <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
-                  <p:grpSpPr/>
-                  <p:sp>
-                    <p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
-                    <p:spPr><a:xfrm><a:off x="900000" y="600000"/><a:ext cx="10400000" cy="900000"/></a:xfrm></p:spPr>
-                    <p:txBody><a:bodyPr wrap="square"/><a:lstStyle/><a:p><a:pPr algn="r" rtl="1"/><a:r><a:rPr lang="fa-IR" sz="3000" b="1" dirty="0"/><a:t>$safeTitle</a:t></a:r></a:p></p:txBody>
-                  </p:sp>
-                  <p:sp>
-                    <p:nvSpPr><p:cNvPr id="3" name="Body"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>
-                    <p:spPr><a:xfrm><a:off x="900000" y="1700000"/><a:ext cx="10400000" cy="4200000"/></a:xfrm></p:spPr>
-                    <p:txBody><a:bodyPr wrap="square"/><a:lstStyle/><a:p><a:pPr algn="r" rtl="1"/><a:r><a:rPr lang="fa-IR" sz="1800" dirty="0"/><a:t>$safeBody</a:t></a:r></a:p></p:txBody>
-                  </p:sp>
-                </p:spTree>
-              </p:cSld>
-              <p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>
-            </p:sld>
-        """.trimIndent()
+        val titleRun = xmlTag("a:r", "", xmlTag("a:rPr", "lang=${q}fa-IR${q} sz=${q}3000${q} b=${q}1${q} dirty=${q}0${q}", selfClosing = true) + xmlTag("a:t", "", safeTitle))
+        val bodyRun = xmlTag("a:r", "", xmlTag("a:rPr", "lang=${q}fa-IR${q} sz=${q}1800${q} dirty=${q}0${q}", selfClosing = true) + xmlTag("a:t", "", safeBody))
+        val pPrRtl = xmlTag("a:pPr", "algn=${q}r${q} rtl=${q}1${q}", selfClosing = true)
 
-        val slide1Rels = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>
-            </Relationships>
-        """.trimIndent()
+        val spTitle = xmlTag(
+            "p:sp",
+            "",
+            xmlTag("p:nvSpPr", "", xmlTag("p:cNvPr", "id=${q}2${q} name=${q}Title${q}", selfClosing = true)) +
+                xmlTag("p:spPr", "", xmlTag("a:xfrm", "", xmlTag("a:off", "x=${q}900000${q} y=${q}600000${q}", selfClosing = true) + xmlTag("a:ext", "cx=${q}10400000${q} cy=${q}900000${q}", selfClosing = true))) +
+                xmlTag("p:txBody", "", xmlTag("a:bodyPr", "wrap=${q}square${q}", selfClosing = true) + xmlTag("a:lstStyle", "", "", selfClosing = true) + xmlTag("a:p", "", pPrRtl + titleRun))
+        )
+
+        val spBody = xmlTag(
+            "p:sp",
+            "",
+            xmlTag("p:nvSpPr", "", xmlTag("p:cNvPr", "id=${q}3${q} name=${q}Body${q}", selfClosing = true)) +
+                xmlTag("p:spPr", "", xmlTag("a:xfrm", "", xmlTag("a:off", "x=${q}900000${q} y=${q}1700000${q}", selfClosing = true) + xmlTag("a:ext", "cx=${q}10400000${q} cy=${q}4200000${q}", selfClosing = true))) +
+                xmlTag("p:txBody", "", xmlTag("a:bodyPr", "wrap=${q}square${q}", selfClosing = true) + xmlTag("a:lstStyle", "", "", selfClosing = true) + xmlTag("a:p", "", pPrRtl + bodyRun))
+        )
+
+        val spTree = xmlTag(
+            "p:spTree",
+            "",
+            xmlTag("p:nvGrpSpPr", "", xmlTag("p:cNvPr", "id=${q}1${q} name=${q}${q}", selfClosing = true)) +
+                xmlTag("p:grpSpPr", "", "", selfClosing = true) +
+                spTitle +
+                spBody
+        )
+
+        val slide1Body = xmlTag("p:cSld", "", spTree) + xmlTag("p:clrMapOvr", "", xmlTag("a:masterClrMapping", "", "", selfClosing = true))
+        val slide1RelsBody = xmlTag(
+            "Relationship",
+            "Id=${q}rId1${q} Type=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout${q} Target=${q}../slideLayouts/slideLayout1.xml${q}",
+            selfClosing = true
+        )
 
         val entries = mapOf(
-            "[Content_Types].xml" to contentTypes,
-            "_rels/.rels" to rootRels,
-            "ppt/slideLayouts/slideLayout1.xml" to slideLayout,
-            "ppt/presentation.xml" to presentationXml,
-            "ppt/_rels/presentation.xml.rels" to presentationRels,
-            "ppt/slides/slide1.xml" to slide1Xml,
-            "ppt/slides/_rels/slide1.xml.rels" to slide1Rels
+            "[Content_Types].xml" to xmlHeader() + xmlTag("Types", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/content-types${q}", ctBody),
+            "_rels/.rels" to xmlHeader() + xmlTag("Relationships", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/relationships${q}", relBody),
+            "ppt/slideLayouts/slideLayout1.xml" to xmlHeader() + xmlTag("p:sldLayout", "xmlns:a=${q}http://schemas.openxmlformats.org/drawingml/2006/main${q} xmlns:p=${q}http://schemas.openxmlformats.org/presentationml/2006/main${q} type=${q}blank${q}", slideLayoutBody),
+            "ppt/presentation.xml" to xmlHeader() + xmlTag("p:presentation", "xmlns:a=${q}http://schemas.openxmlformats.org/drawingml/2006/main${q} xmlns:p=${q}http://schemas.openxmlformats.org/presentationml/2006/main${q} xmlns:r=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships${q}", presBody),
+            "ppt/_rels/presentation.xml.rels" to xmlHeader() + xmlTag("Relationships", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/relationships${q}", presRelsBody),
+            "ppt/slides/slide1.xml" to xmlHeader() + xmlTag("p:sld", "xmlns:a=${q}http://schemas.openxmlformats.org/drawingml/2006/main${q} xmlns:p=${q}http://schemas.openxmlformats.org/presentationml/2006/main${q} xmlns:r=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships${q}", slide1Body),
+            "ppt/slides/_rels/slide1.xml.rels" to xmlHeader() + xmlTag("Relationships", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/relationships${q}", slide1RelsBody)
         )
 
         writeZip(file, entries)
@@ -153,41 +164,32 @@ object VexaOfficeExporter {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val file = File(dir, fileName)
 
-        val bodyBuilder = StringBuilder()
+        val paragraphs = StringBuilder()
         content.lines().filter { it.isNotBlank() }.take(80).forEach { line ->
             val safeLine = escapeXml(line.trim())
-            bodyBuilder.append("<w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t xml:space=\"preserve\">")
-            bodyBuilder.append(safeLine)
-            bodyBuilder.append("</w:t></w:r></w:p>")
+            val pPr = xmlTag("w:pPr", "", xmlTag("w:bidi", "", "", selfClosing = true))
+            val rPr = xmlTag("w:rPr", "", xmlTag("w:rtl", "", "", selfClosing = true))
+            val tNode = xmlTag("w:t", "xml:space=${q}preserve${q}", safeLine)
+            paragraphs.append(xmlTag("w:p", "", pPr + xmlTag("w:r", "", rPr + tNode)))
         }
 
-        val docContentTypes = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-              <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-              <Default Extension="xml" ContentType="application/xml"/>
-              <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-            </Types>
-        """.trimIndent()
+        val ctBody =
+            xmlTag("Default", "Extension=${q}rels${q} ContentType=${q}application/vnd.openxmlformats-package.relationships+xml${q}", selfClosing = true) +
+            xmlTag("Default", "Extension=${q}xml${q} ContentType=${q}application/xml${q}", selfClosing = true) +
+            xmlTag("Override", "PartName=${q}/word/document.xml${q} ContentType=${q}application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml${q}", selfClosing = true)
 
-        val docRels = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-            </Relationships>
-        """.trimIndent()
+        val relBody = xmlTag(
+            "Relationship",
+            "Id=${q}rId1${q} Type=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument${q} Target=${q}word/document.xml${q}",
+            selfClosing = true
+        )
 
-        val wordDoc = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-              <w:body>$bodyBuilder</w:body>
-            </w:document>
-        """.trimIndent()
+        val docBody = xmlTag("w:body", "", paragraphs.toString())
 
         val entries = mapOf(
-            "[Content_Types].xml" to docContentTypes,
-            "_rels/.rels" to docRels,
-            "word/document.xml" to wordDoc
+            "[Content_Types].xml" to xmlHeader() + xmlTag("Types", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/content-types${q}", ctBody),
+            "_rels/.rels" to xmlHeader() + xmlTag("Relationships", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/relationships${q}", relBody),
+            "word/document.xml" to xmlHeader() + xmlTag("w:document", "xmlns:w=${q}http://schemas.openxmlformats.org/wordprocessingml/2006/main${q}", docBody)
         )
 
         writeZip(file, entries)
@@ -213,68 +215,51 @@ object VexaOfficeExporter {
                 listOf(line.trim())
             }
             if (cells.isNotEmpty()) {
-                rowsBuilder.append("<row r=\"")
-                rowsBuilder.append(rowNum)
-                rowsBuilder.append("\">")
+                val rowCells = StringBuilder()
                 cells.forEachIndexed { cIdx, cellText ->
                     val colChar = ('A' + (cIdx % 26)).toString()
-                    rowsBuilder.append("<c r=\"")
-                    rowsBuilder.append(colChar)
-                    rowsBuilder.append(rowNum)
-                    rowsBuilder.append("\" t=\"inlineStr\"><is><t>")
-                    rowsBuilder.append(escapeXml(cellText))
-                    rowsBuilder.append("</t></is></c>")
+                    val ref = "$colChar$rowNum"
+                    val isNode = xmlTag("is", "", xmlTag("t", "", escapeXml(cellText)))
+                    rowCells.append(xmlTag("c", "r=${q}$ref${q} t=${q}inlineStr${q}", isNode))
                 }
-                rowsBuilder.append("</row>")
+                rowsBuilder.append(xmlTag("row", "r=${q}$rowNum${q}", rowCells.toString()))
             }
         }
 
         val safeSheet = escapeXml(title.take(25).ifBlank { "Sheet1" })
 
-        val sheetContentTypes = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-              <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-              <Default Extension="xml" ContentType="application/xml"/>
-              <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-              <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
-            </Types>
-        """.trimIndent()
+        val ctBody =
+            xmlTag("Default", "Extension=${q}rels${q} ContentType=${q}application/vnd.openxmlformats-package.relationships+xml${q}", selfClosing = true) +
+            xmlTag("Default", "Extension=${q}xml${q} ContentType=${q}application/xml${q}", selfClosing = true) +
+            xmlTag("Override", "PartName=${q}/xl/workbook.xml${q} ContentType=${q}application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml${q}", selfClosing = true) +
+            xmlTag("Override", "PartName=${q}/xl/worksheets/sheet1.xml${q} ContentType=${q}application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml${q}", selfClosing = true)
 
-        val sheetRels = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
-            </Relationships>
-        """.trimIndent()
+        val rootRel = xmlTag(
+            "Relationship",
+            "Id=${q}rId1${q} Type=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument${q} Target=${q}xl/workbook.xml${q}",
+            selfClosing = true
+        )
 
-        val workbookXml = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-              <sheets><sheet name="$safeSheet" sheetId="1" r:id="rId1"/></sheets>
-            </workbook>
-        """.trimIndent()
+        val wbBody = xmlTag(
+            "sheets",
+            "",
+            xmlTag("sheet", "name=${q}$safeSheet${q} sheetId=${q}1${q} r:id=${q}rId1${q}", selfClosing = true)
+        )
 
-        val workbookRels = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-              <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-            </Relationships>
-        """.trimIndent()
+        val wbRel = xmlTag(
+            "Relationship",
+            "Id=${q}rId1${q} Type=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet${q} Target=${q}worksheets/sheet1.xml${q}",
+            selfClosing = true
+        )
 
-        val sheet1Xml = """
-            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-            <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-              <sheetData>$rowsBuilder</sheetData>
-            </worksheet>
-        """.trimIndent()
+        val sheetBody = xmlTag("sheetData", "", rowsBuilder.toString())
 
         val entries = mapOf(
-            "[Content_Types].xml" to sheetContentTypes,
-            "_rels/.rels" to sheetRels,
-            "xl/workbook.xml" to workbookXml,
-            "xl/_rels/workbook.xml.rels" to workbookRels,
-            "xl/worksheets/sheet1.xml" to sheet1Xml
+            "[Content_Types].xml" to xmlHeader() + xmlTag("Types", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/content-types${q}", ctBody),
+            "_rels/.rels" to xmlHeader() + xmlTag("Relationships", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/relationships${q}", rootRel),
+            "xl/workbook.xml" to xmlHeader() + xmlTag("workbook", "xmlns=${q}http://schemas.openxmlformats.org/spreadsheetml/2006/main${q} xmlns:r=${q}http://schemas.openxmlformats.org/officeDocument/2006/relationships${q}", wbBody),
+            "xl/_rels/workbook.xml.rels" to xmlHeader() + xmlTag("Relationships", "xmlns=${q}http://schemas.openxmlformats.org/package/2006/relationships${q}", wbRel),
+            "xl/worksheets/sheet1.xml" to xmlHeader() + xmlTag("worksheet", "xmlns=${q}http://schemas.openxmlformats.org/spreadsheetml/2006/main${q}", sheetBody)
         )
 
         writeZip(file, entries)
