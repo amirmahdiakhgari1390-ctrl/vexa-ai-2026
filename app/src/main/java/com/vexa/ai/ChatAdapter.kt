@@ -47,7 +47,7 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
         val timeView: TextView
     ) : RecyclerView.ViewHolder(wrapper)
 
-    private fun dp(ctx: Context, v: Int) = (v * ctx.resources.displayMetrics.density).toInt()
+    private fun dp(ctx: Context, v: Int): Int = (v * ctx.resources.displayMetrics.density).toInt()
 
     private fun pillBg(ctx: Context, fillHex: String, strokeHex: String): GradientDrawable = GradientDrawable().apply {
         setColor(Color.parseColor(fillHex))
@@ -58,7 +58,10 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val ctx = parent.context
         val wrapper = FrameLayout(ctx).apply {
-            layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = RecyclerView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
                 topMargin = dp(ctx, 6)
                 bottomMargin = dp(ctx, 6)
             }
@@ -77,7 +80,10 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
             scaleType = ImageView.ScaleType.FIT_CENTER
             adjustViewBounds = true
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(dp(ctx, 260), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                dp(ctx, 260),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
                 topMargin = dp(ctx, 4)
                 bottomMargin = dp(ctx, 6)
             }
@@ -87,10 +93,13 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
             textSize = 11f
             setTextColor(Color.WHITE)
             background = pillBg(ctx, "#0D9488", "#10A37F")
-            setPadding(dp(ctx, 12), dp(4), dp(ctx, 12), dp(4))
+            setPadding(dp(ctx, 12), dp(ctx, 4), dp(ctx, 12), dp(ctx, 4))
             visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 34)).apply {
-                bottomMargin = dp(6)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(ctx, 34)
+            ).apply {
+                bottomMargin = dp(ctx, 6)
             }
         }
         val bodyView = TextView(ctx).apply {
@@ -100,7 +109,7 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
         val fileActionRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
-            setPadding(0, dp(ctx, 8), 0, dp(2))
+            setPadding(0, dp(ctx, 8), 0, dp(ctx, 2))
         }
         val openFileBtn = Button(ctx).apply {
             text = "▶️ پخش / باز کردن"
@@ -108,9 +117,12 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#09090B"))
             background = pillBg(ctx, "#10A37F", "#34D399")
-            setPadding(dp(ctx, 12), dp(2), dp(ctx, 12), dp(2))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 36)).apply {
-                marginEnd = dp(8)
+            setPadding(dp(ctx, 12), dp(ctx, 2), dp(ctx, 12), dp(ctx, 2))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(ctx, 36)
+            ).apply {
+                marginEnd = dp(ctx, 8)
             }
         }
         val shareFileBtn = Button(ctx).apply {
@@ -118,8 +130,11 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
             textSize = 11.5f
             setTextColor(Color.parseColor("#E4E4E7"))
             background = pillBg(ctx, "#27272A", "#3F3F46")
-            setPadding(dp(ctx, 12), dp(2), dp(ctx, 12), dp(2))
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 36))
+            setPadding(dp(ctx, 12), dp(ctx, 2), dp(ctx, 12), dp(ctx, 2))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                dp(ctx, 36)
+            )
         }
         fileActionRow.addView(openFileBtn)
         fileActionRow.addView(shareFileBtn)
@@ -138,7 +153,18 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
         card.addView(timeView)
         wrapper.addView(card)
 
-        return Holder(wrapper, card, headerView, imageView, saveImgBtn, bodyView, fileActionRow, openFileBtn, shareFileBtn, timeView)
+        return Holder(
+            wrapper,
+            card,
+            headerView,
+            imageView,
+            saveImgBtn,
+            bodyView,
+            fileActionRow,
+            openFileBtn,
+            shareFileBtn,
+            timeView
+        )
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
@@ -148,7 +174,10 @@ class ChatAdapter(private val items: MutableList<ChatMessage>) : RecyclerView.Ad
         val isFa = VexaCoreClient.isPersianText(item.text)
 
         val bg = GradientDrawable()
-        val lp = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        val lp = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        )
 
         when (item.sender) {
             ChatMessage.Sender.USER -> {
