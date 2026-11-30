@@ -105,8 +105,29 @@ class CommandProcessor(
             return
         }
 
-        val wantsFile = (has(cmd, "فایل") && has(cmd, "بساز", "تولید کن", "درست کن", "ایجاد کن")) ||
-            (has(cmd, "file") && has(cmd, "create", "generate", "make"))
+                // تشخیص درخواست پاورپوینت / ارائه
+        val wantsPowerpoint = has(cmd, "پاورپوینت", "پاور پوینت", "powerpoint", "pptx", "ارائه", "پرزی", "presentation", "slides") &&
+                has(cmd, "بساز", "درست کن", "تولید", "بده", "create", "make", "generate")
+        
+        if (wantsPowerpoint) {
+            val topic = raw
+                .replace(Regex("(لطفاً|لطفا|یک|یه|برای من|بساز|درست کن|تولید کن|پاورپوینت|پاور پوینت|powerpoint|pptx|ارائه|پرزی)", RegexOption.IGNORE_CASE), " ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .ifEmpty { raw }
+        
+            io.execute {
+                val content = vexaCore.generatePowerpointContent(topic)
+                if (content.isNullOrBlank()) {
+                    main.post { onReply(ProcessResponse(if (isFa) "نتوانستم محتوای ارائه را تولید کنم." else "Failed to generate presentation content.")) }
+                } else {
+                    val gf = FileGenerator.createPresentationPdf(ctx, topic, content)
+                    val msg = if (isFa) "📊 ارائه حرفه‌ای ساخته شد:\n«$topic»" else "📊 Professional presentation created:\n\"$topic\""
+                    main.post { onReply(ProcessResponse(msg, generatedFile = gf)) }
+                }
+            }
+            return
+        }
         if (wantsFile) {
             val ext = detectExt(cmd)
             if (ext != null) {
