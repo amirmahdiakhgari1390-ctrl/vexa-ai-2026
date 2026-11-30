@@ -22,6 +22,103 @@ import java.util.Locale
 class VexaCoreClient(
     private val prefs: SharedPreferences,
     private val memory: MemoryStore
+    @Synchronized
+fun generatePowerpointContent(topic: String): String? {
+    val sys = """
+        تو یک متخصص ساخت ارائه و پاورپوینت حرفه‌ای هستی.
+        برای موضوع داده‌شده، یک ارائه کامل و حرفه‌ای به صورت متن ساخت‌یافته تولید کن.
+        
+        فرمت خروجی باید دقیقاً به این شکل باشد:
+        
+        [SLIDE]
+        نوع: title
+        عنوان: عنوان اصلی ارائه
+        زیرعنوان: توضیح کوتاه
+        
+        [SLIDE]
+        نوع: content
+        عنوان: عنوان اسلاید
+        نکات:
+        - نکته اول
+        - نکته دوم
+        - نکته سوم
+        
+        [SLIDE]
+        نوع: content
+        عنوان: عنوان اسلاید بعدی
+        نکات:
+        - ...
+        
+        حداقل ۷ تا ۱۰ اسلاید بساز.
+        فقط همین فرمت را خروجی بده و هیچ توضیح اضافه‌ای ننویس.
+    """.trimIndent()
+
+    for (m in deepModels) {
+        try {
+            val res = callGateway(
+                model = m,
+                text = "موضوع ارائه: $topic",
+                image = null,
+                systemInstruction = sys,
+                includeHistory = false,
+                temperature = 0.4
+            ).trim()
+            
+            if (res.contains("[SLIDE]") && res.length > 100) {
+                return res
+            }
+        } catch (_: Exception) { }
+    }
+    return null
+}@Synchronized
+fun generatePowerpointContent(topic: String): String? {
+    val sys = """
+        تو یک متخصص ساخت ارائه و پاورپوینت حرفه‌ای هستی.
+        برای موضوع داده‌شده، یک ارائه کامل و حرفه‌ای به صورت متن ساخت‌یافته تولید کن.
+        
+        فرمت خروجی باید دقیقاً به این شکل باشد:
+        
+        [SLIDE]
+        نوع: title
+        عنوان: عنوان اصلی ارائه
+        زیرعنوان: توضیح کوتاه
+        
+        [SLIDE]
+        نوع: content
+        عنوان: عنوان اسلاید
+        نکات:
+        - نکته اول
+        - نکته دوم
+        - نکته سوم
+        
+        [SLIDE]
+        نوع: content
+        عنوان: عنوان اسلاید بعدی
+        نکات:
+        - ...
+        
+        حداقل ۷ تا ۱۰ اسلاید بساز.
+        فقط همین فرمت را خروجی بده و هیچ توضیح اضافه‌ای ننویس.
+    """.trimIndent()
+
+    for (m in deepModels) {
+        try {
+            val res = callGateway(
+                model = m,
+                text = "موضوع ارائه: $topic",
+                image = null,
+                systemInstruction = sys,
+                includeHistory = false,
+                temperature = 0.4
+            ).trim()
+            
+            if (res.contains("[SLIDE]") && res.length > 100) {
+                return res
+            }
+        } catch (_: Exception) { }
+    }
+    return null
+}
 ) {
 
     companion object {
