@@ -148,4 +148,110 @@ object FileGenerator {
     } catch (_: Exception) {
         false
     }
-}
+    fun createPresentationPdf(ctx: Context, topic: String, structuredContent: String): GeneratedFile {
+    val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+    val safeName = topic.replace(Regex("[^a-zA-Z0-9_\\-\\u0600-\\u06FF ]"), "").take(30).ifBlank { "Vexa_Presentation" }
+    val fileName = "${safeName}_$stamp.pdf"
+    val outFile = File(outDir(ctx), fileName)
+
+    val doc = PdfDocument()
+    val pageWidth = 842   // landscape A4
+    val pageHeight = 595
+    val margin = 40f
+
+    val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#10A37F")
+        textSize = 28f
+        typeface = Typeface.DEFAULT_BOLD
+        textAlign = Paint.Align.CENTER
+    }
+    val slideTitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#FAFAFA")
+        textSize = 22f
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#E4E4E7")
+        textSize = 14f
+    }
+    val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#10A37F")
+    }
+    val bgPaint = Paint().apply {
+        color = Color.parseColor("#09090B")
+    }
+    val cardPaint = Paint().apply {
+        color = Color.parseColor("#18181B")
+    }
+
+    // پارس کردن اسلایدها
+    val slides = structuredContent.split("[SLIDE]")
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+
+    slides.forEachIndexed { index, slideText ->
+        val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
+        val page = doc.startPage(pageInfo)
+        val canvas = page.canvas
+
+        // پس‌زمینه تیره
+        canvas.drawRect(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat(), bgPaint)
+
+        val lines = slideText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val type = lines.find { it.startsWith("نوع:") }?.substringAfter(":")?.trim() ?: "content"
+        val title = lines.find { it.startsWith("عنوان:") }?.substringAfter(":")?.trim() ?: "اسلاید ${index + 1}"
+        val subtitle = lines.find { it.startsWith("زیرعنوان:") }?.substringAfter(":")?.trim()
+
+        if (type == "title") {
+            // اسلاید عنوان
+            canvas.drawText(title, pageWidth / 2f, pageHeight / 2f - 20f, titlePaint)
+            if (!subtitle.isNullOrBlank()) {
+                val subPaint = Paint(titlePaint).apply {
+                    textSize = 16f
+                    color = Color.parseColor("#A1A1AA")
+                }
+                canvas.drawText(subtitle, pageWidth / 2f, pageHeight / 2f + 30f, subPaint)
+            }
+            // خط تزئینی
+            canvas.drawRect(pageWidth / 2f - 40f, pageHeight / 2f + 60f, pageWidth / 2f + 40f, pageHeight / 2f + 66f, accentPaint)
+        } else {
+            // اسلاید محتوا
+            canvas.drawText(title, margin, 50f, slideTitlePaint)
+            // خط زیر عنوان
+            canvas.drawRect(margin, 65f, margin + 80f, 70f, accentPaint)
+
+            val bullets = lines.filter { it.startsWith("-") || it.startsWith("•") }
+                .map { it.removePrefix("-").removePrefix("•").trim() }
+
+            var y = 100f
+            bullets.forEach { bullet ->
+                canvas.drawCircle(margin + 8f, y + 5f, 3.5f, accentPaint)
+                val layout = StaticLayout.Builder
+                    .obtain(bullet, 0, bullet.length, bodyPaint, (pageWidth - margin * 2 - 30).toInt())
+                    .setLineSpacing(4f, 1.2f)
+                    .build()
+                canvas.save()
+                canvas.translate(margin + 25f, y)
+                layout.draw(canvas)
+                canvas.restore()
+                y += layout.height + 18f
+            }
+        }
+
+        // شماره صفحه
+        val pageNumPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#71717A")
+            textSize = 11f
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("${index + 1}", pageWidth - margin, pageHeight - 20f, pageNumPaint)
+
+        doc.finishPage(page)
+    }
+
+    FileOutputStream(outFile).use { doc.writeTo(it) }
+    doc.close()
+
+    return GeneratedFile(outFile, "application/pdf", fileName)
+}       
+
