@@ -361,30 +361,30 @@ class PhoneActions(private val ctx: Context) {
 
     fun jarvisHelp(isFa: Boolean): String = if (isFa) {
         """دستورات کنترل گوشی (آفلاین — مثل جارویس):
-• اپ: «اینستاگرام را باز کن»
-• چراغ قوه روشن/خاموش
-• صدا زیاد/کم/قطع | ویبره
-• تماس: «به مامان زنگ بزن»
-• پیامک: «به علی بگو فردا میام»
-• آلارم ساعت ۷:۳۰ | تایمر ۱۰ دقیقه
-• باتری | ساعت | اطلاعات گوشی
-• وای‌فای | بلوتوث | موقعیت
-• دوربین | گالری
-• پخش/توقف/بعدی موسیقی
-• یادداشت ذخیره کن
-• محاسبه: ۲۵۰×۱۲
-• مسیریابی | یوتیوب | جستجو
-• راهنما جارویس"""
+- اپ: «اینستاگرام را باز کن»
+- چراغ قوه روشن/خاموش
+- صدا زیاد/کم/قطع | ویبره
+- تماس: «به مامان زنگ بزن»
+- پیامک: «به علی بگو فردا میام»
+- آلارم ساعت ۷:۳۰ | تایمر ۱۰ دقیقه
+- باتری | ساعت | اطلاعات گوشی
+- وای‌فای | بلوتوث | موقعیت
+- دوربین | گالری
+- پخش/توقف/بعدی موسیقی
+- یادداشت ذخیره کن
+- محاسبه: ۲۵۰×۱۲
+- مسیریابی | یوتیوب | جستجو
+- راهنما جارویس"""
     } else {
         """Phone control (offline Jarvis-style):
-• Open apps, flashlight, volume, vibrate
-• Call / SMS / WhatsApp
-• Alarm / timer
-• Battery, time, device info
-• Wi-Fi, Bluetooth, location panels
-• Camera, gallery, media controls
-• Notes, calculator
-• Navigate, YouTube, web search
-• Say: jarvis help"""
+- Open apps, flashlight, volume, vibrate
+- Call / SMS / WhatsApp
+- Alarm / timer
+- Battery, time, device info
+- Wi-Fi, Bluetooth, location panels
+- Camera, gallery, media controls
+- Notes, calculator
+- Navigate, YouTube, web search
+- Say: jarvis help"""
     }
 }
