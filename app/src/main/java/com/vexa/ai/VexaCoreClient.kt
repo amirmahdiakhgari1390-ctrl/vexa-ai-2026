@@ -236,7 +236,7 @@ class VexaCoreClient(
         val vf = VideoGenerator.createCinematicMp4(ctx, bitmaps, rawPrompt)
         return if (vf != null) {
             AiResult(
-                if (isFa) "🎬 ویدیوی سینمایی آماده شد:\n«$rawPrompt»\nروی دکمه پخش بزنید." 
+                if (isFa) "🎬 ویدیوی سینمایی آماده شد:\n«$rawPrompt»\nروی دکمه پخش بزنید."
                 else "🎬 Cinematic video ready.",
                 generatedImage = bitmaps.first(),
                 generatedFile = vf
@@ -362,10 +362,8 @@ class VexaCoreClient(
         }
 
         return AiResult(
-            if (isFa) "حالت آفلاین فعال است. می‌توانم گوشی را کنترل کنم (چراغ قوه، تماس، آلارم، صدا، یادداشت...). بگو «راهنما جارویس».
-(جزئیات: $lastErr)"
-            else "Offline mode. I can still control the phone — say "jarvis help".
-(Detail: $lastErr)"
+            if (isFa) "حالت آفلاین فعال است. می‌توانم گوشی را کنترل کنم (چراغ قوه، تماس، آلارم، صدا، یادداشت...). بگو «راهنما جارویس».\n(جزئیات: $lastErr)"
+            else "Offline mode. I can still control the phone — say \"jarvis help\".\n(Detail: $lastErr)"
         )
     }
 
